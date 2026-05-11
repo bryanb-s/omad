@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>OMAD</title>
+
+  <!-- PWA Meta Tags iOS -->
+
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="OMAD" />
+  <meta name="theme-color" content="#000000" />
+
+  <!-- PWA Manifest inline -->
+
+  <link rel="manifest" href="#" id="manifest-placeholder" />
+
+  <!-- Apple touch icon (SVG inline via data URI) -->
+
+  <link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgMTIwIj48cmVjdCB3aWR0aD0iMTIwIiBoZWlnaHQ9IjEyMCIgcng9IjI2IiBmaWxsPSIjMDAwIi8+PHRleHQgeD0iNTAlIiB5PSI1NCUiIGZvbnQtc2l6ZT0iNjAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiPvCfpY88L3RleHQ+PHRleHQgeD0iNTAlIiB5PSI4MiUiIGZvbnQtc2l6ZT0iMTgiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMzMGQxNTgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSItYXBwbGUtc3lzdGVtLHNhbnMtc2VyaWYiPk9NQUQ8L3RleHQ+PC9zdmc+" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+    html, body { background: #000; color: #fff; height: 100%; overflow: hidden; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif; }
+    textarea, input { font-family: inherit; }
+    ::-webkit-scrollbar { display: none; }
+    #root { height: 100dvh; overflow: hidden; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+      40% { transform: translateY(-6px); opacity: 1; }
+    }
+    @keyframes fadein { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .tab-content { height: calc(100dvh - 88px); overflow-y: auto; padding-bottom: env(safe-area-inset-bottom, 20px); }
+    .tab-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(17,17,17,0.92);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid #2c2c2e;
+      display: flex;
+      padding-bottom: env(safe-area-inset-bottom, 12px);
+      z-index: 100;
+    }
+    .tab-btn {
+      flex: 1; background: none; border: none; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: 10px 0 6px;
+    }
+    .tab-icon { font-size: 22px; transition: transform 0.2s; }
+    .tab-icon.active { transform: scale(1.18); }
+    .tab-label { font-size: 10px; font-weight: 600; transition: color 0.2s; }
+
+    .card { background: #1c1c1e; border-radius: 16px; padding: 16px; margin-bottom: 14px; animation: fadein 0.3s ease; }
+    .section-label { font-size: 11px; font-weight: 700; color: #8e8e93; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px; }
+
+    .pill { padding: 6px 16px; border-radius: 20px; border: none; cursor: pointer; font-size: 13px; font-weight: 600; transition: all 0.2s; }
+    .pill.active { background: #30d158; color: #000; }
+    .pill.inactive { background: #2c2c2e; color: #8e8e93; }
+
+    .input-field {
+      width: 100%; padding: 12px; border-radius: 10px; border: none;
+      background: #2c2c2e; color: #fff; font-size: 14px; outline: none;
+    }
+    .textarea-field {
+      width: 100%; min-height: 80px; padding: 12px; border-radius: 10px; border: none;
+      background: #2c2c2e; color: #fff; font-size: 14px; outline: none; resize: none;
+    }
+    .btn-primary {
+      width: 100%; padding: 13px; border-radius: 12px; border: none;
+      background: #30d158; color: #000; font-size: 15px; font-weight: 700; cursor: pointer;
+      transition: all 0.2s; font-family: inherit;
+    }
+    .btn-primary:disabled { background: #2c2c2e; color: #48484a; cursor: default; }
+    .btn-secondary {
+      background: #2c2c2e; border: none; color: #8e8e93; border-radius: 8px;
+      padding: 6px 12px; font-size: 12px; cursor: pointer; font-family: inherit;
+    }
+    .spinner {
+      width: 24px; height: 24px; border-radius: 50%;
+      border: 2px solid #2c2c2e; border-top-color: #30d158;
+      animation: spin 0.8s linear infinite; margin: 16px auto; display: block;
+    }
+    .bounce-dot { width: 7px; height: 7px; border-radius: 50%; background: #8e8e93; display: inline-block; margin: 0 2px; }
+    .bounce-dot:nth-child(1) { animation: bounce 1.2s 0s infinite; }
+    .bounce-dot:nth-child(2) { animation: bounce 1.2s 0.2s infinite; }
+    .bounce-dot:nth-child(3) { animation: bounce 1.2s 0.4s infinite; }
+
+    .meal-row { display: flex; align-items: flex-start; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #2c2c2e; }
+    .meal-row:last-child { border-bottom: none; }
+
+    .macro-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #2c2c2e; }
+    .macro-row:last-child { border-bottom: none; }
+
+    .chat-bubble-user { background: #0a84ff; border-radius: 18px 18px 4px 18px; padding: 11px 14px; max-width: 82%; font-size: 14px; line-height: 1.5; white-space: pre-wrap; }
+    .chat-bubble-ai { background: #1c1c1e; border-radius: 18px 18px 18px 4px; padding: 11px 14px; max-width: 82%; font-size: 14px; line-height: 1.5; white-space: pre-wrap; }
+
+    .ex-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid #2c2c2e; cursor: pointer; transition: opacity 0.3s; }
+    .ex-row:last-child { border-bottom: none; }
+    .ex-check { width: 22px; height: 22px; border-radius: 6px; border: 2px solid #2c2c2e; flex-shrink: 0; margin-top: 1px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+    .ex-check.done { background: #30d158; border-color: #30d158; }
+
+    .suggest-btn { background: #1c1c1e; border: 1px solid #2c2c2e; color: #8e8e93; border-radius: 12px; padding: 8px 14px; font-size: 12px; cursor: pointer; font-family: inherit; }
+  </style>
+
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+// ── Inline PWA Manifest ───────────────────────────────────────────────────────
+const manifest = {
+  name: "OMAD — Nutrition & Sport",
+  short_name: "OMAD",
+  description: "Suivi OMAD et programme sport avec IA",
+  start_url: "./",
+  display: "standalone",
+  background_color: "#000000",
+  theme_color: "#000000",
+  orientation: "portrait",
+  icons: [
+    { src: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgMTIwIj48cmVjdCB3aWR0aD0iMTIwIiBoZWlnaHQ9IjEyMCIgcng9IjI2IiBmaWxsPSIjMDAwIi8+PHRleHQgeD0iNTAlIiB5PSI1NCUiIGZvbnQtc2l6ZT0iNjAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiPvCfpY88L3RleHQ+PHRleHQgeD0iNTAlIiB5PSI4MiUiIGZvbnQtc2l6ZT0iMTgiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMzMGQxNTgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSItYXBwbGUtc3lzdGVtLHNhbnMtc2VyaWYiPk9NQUQ8L3RleHQ+PC9zdmc+", sizes: "120x120", type: "image/svg+xml", purpose: "any maskable" },
+    { src: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODAgMTgwIj48cmVjdCB3aWR0aD0iMTgwIiBoZWlnaHQ9IjE4MCIgcng9IjM4IiBmaWxsPSIjMDAwIi8+PHRleHQgeD0iNTAlIiB5PSI1NCUiIGZvbnQtc2l6ZT0iOTAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiPvCfpY88L3RleHQ+PHRleHQgeD0iNTAlIiB5PSI4MiUiIGZvbnQtc2l6ZT0iMjYiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMzMGQxNTgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSItYXBwbGUtc3lzdGVtLHNhbnMtc2VyaWYiPk9NQUQ8L3RleHQ+PC9zdmc+", sizes: "180x180", type: "image/svg+xml", purpose: "any maskable" },
+  ]
+};
+const blob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
+const manifestURL = URL.createObjectURL(blob);
+const link = document.createElement("link");
+link.rel = "manifest"; link.href = manifestURL;
+document.head.appendChild(link);
+
+// ── Service Worker ────────────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  const sw = `
+    const CACHE = 'omad-v1';
+    self.addEventListener('install', e => { self.skipWaiting(); });
+    self.addEventListener('activate', e => { e.waitUntil(clients.claim()); });
+    self.addEventListener('fetch', e => {
+      if (e.request.url.includes('api.anthropic.com')) return;
+      e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+    });
+  `;
+  const swBlob = new Blob([sw], { type: 'application/javascript' });
+  navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+}
+</script>
+
+<!-- React + Babel -->
+
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ── Constants ─────────────────────────────────────────────────────────────────
+const CALORIE_TARGET = 1750;
+const MODEL = "claude-sonnet-4-20250514";
+
+// ── Storage ───────────────────────────────────────────────────────────────────
+const load = (k, fb) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch { return fb; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const todayKey = () => new Date().toISOString().slice(0, 10);
+
+// ── Claude API ────────────────────────────────────────────────────────────────
+async function callClaude(messages, system = "", maxTokens = 1000) {
+  const body = { model: MODEL, max_tokens: maxTokens, messages };
+  if (system) body.system = system;
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json();
+  return data.content?.find(b => b.type === "text")?.text || "";
+}
+
+async function analyzeMeal(desc) {
+  const sys = `Tu es nutritionniste expert. Utilisateur fait OMAD, cible ${CALORIE_TARGET} kcal/jour.
+Retourne UNIQUEMENT du JSON valide sans markdown:
+{"calories":number,"proteines":number,"glucides":number,"lipides":number,"fibres":number,"resume":"max 8 mots","conseil":"conseil court","score":number}`;
+  const text = await callClaude([{ role: "user", content: desc }], sys);
+  try { return JSON.parse(text.replace(/```json|```/g, "").trim()); } catch { return null; }
+}
+
+async function generateProgram(goal, level, days) {
+  const sys = `Tu es coach sportif expert. Génère programme et retourne UNIQUEMENT JSON valide sans markdown:
+{"programme":[{"jour":"string","focus":"string","exercices":[{"nom":"string","series":number,"reps":"string","repos":"string","note":"string"}]}]}
+Génère exactement ${days} jours.`;
+  const text = await callClaude([{ role: "user", content: `Objectif: ${goal}. Niveau: ${level}. ${days} jours/semaine.` }], sys, 2000);
+  try { return JSON.parse(text.replace(/```json|```/g, "").trim()); } catch { return null; }
+}
+
+// ── CalorieRing ───────────────────────────────────────────────────────────────
+function CalorieRing({ calories, target }) {
+  const pct = Math.min(1, calories / target);
+  const r = 60, circ = 2 * Math.PI * r, dash = pct * circ;
+  const over = calories > target;
+  const color = over ? "#ff453a" : pct > 0.85 ? "#ff9f0a" : "#30d158";
+  return (
+    <div style={{ display:"flex", flexDirection:"column", alignItems:"center", padding:"28px 0 18px" }}>
+      <div style={{ position:"relative", width:144, height:144 }}>
+        <svg width={144} height={144} style={{ transform:"rotate(-90deg)" }}>
+          <circle cx={72} cy={72} r={r} fill="none" stroke="#2c2c2e" strokeWidth={10}/>
+          <circle cx={72} cy={72} r={r} fill="none" stroke={color} strokeWidth={10}
+            strokeDasharray={`${dash} ${circ}`} strokeLinecap="round"
+            style={{ transition:"stroke-dasharray 0.8s cubic-bezier(.4,0,.2,1), stroke 0.4s" }}/>
+        </svg>
+        <div style={{ position:"absolute", inset:0, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center" }}>
+          <span style={{ fontSize:30, fontWeight:700, color, letterSpacing:-1 }}>{calories}</span>
+          <span style={{ fontSize:11, color:"#8e8e93", marginTop:2 }}>/ {target} kcal</span>
+        </div>
+      </div>
+      <span style={{ marginTop:10, fontSize:13, color: over?"#ff453a":"#8e8e93" }}>
+        {over ? `↑ ${calories-target} kcal au-dessus` : `${target-calories} kcal restantes`}
+      </span>
+    </div>
+  );
+}
+
+// ── RepasTab ──────────────────────────────────────────────────────────────────
+function RepasTab() {
+  const [meals, setMeals] = useState(() => load("omad_meals", {}));
+  const [favorites, setFavorites] = useState(() => load("omad_favorites", []));
+  const [mode, setMode] = useState("text");
+  const [textInput, setTextInput] = useState("");
+  const [manual, setManual] = useState({ nom:"", calories:"", proteines:"", glucides:"", lipides:"" });
+  const [analyzing, setAnalyzing] = useState(false);
+  const [showFavs, setShowFavs] = useState(false);
+  const [saveFavName, setSaveFavName] = useState("");
+  const [pending, setPending] = useState(null);
+
+  const today = todayKey();
+  const todayMeals = meals[today] || [];
+  const totals = todayMeals.reduce((a, m) => ({
+    calories: a.calories + (m.calories||0), proteines: a.proteines + (m.proteines||0),
+    glucides: a.glucides + (m.glucides||0), lipides: a.lipides + (m.lipides||0), fibres: a.fibres + (m.fibres||0)
+  }), { calories:0, proteines:0, glucides:0, lipides:0, fibres:0 });
+
+  const saveMeals = u => { setMeals(u); save("omad_meals", u); };
+
+  const addMeal = m => {
+    saveMeals({ ...meals, [today]: [...todayMeals, { ...m, id:Date.now() }] });
+    setPending(null); setTextInput(""); setSaveFavName("");
+    setManual({ nom:"", calories:"", proteines:"", glucides:"", lipides:"" });
+  };
+
+  const removeMeal = id => saveMeals({ ...meals, [today]: todayMeals.filter(m => m.id !== id) });
+
+  const handleAnalyze = async () => {
+    if (!textInput.trim()) return;
+    setAnalyzing(true);
+    const r = await analyzeMeal(textInput);
+    setAnalyzing(false);
+    if (r) setPending({ ...r, resume: r.resume || textInput.slice(0,30) });
+  };
+
+  const handleManualAdd = () => {
+    if (!manual.calories) return;
+    addMeal({ resume: manual.nom||"Repas manuel", calories:+manual.calories||0, proteines:+manual.proteines||0, glucides:+manual.glucides||0, lipides:+manual.lipides||0, fibres:0, score:null });
+  };
+
+  const saveFav = () => {
+    if (!pending) return;
+    const fav = { ...pending, name: saveFavName||pending.resume, id:Date.now() };
+    const u = [...favorites, fav]; setFavorites(u); save("omad_favorites", u);
+  };
+
+  const removeFav = id => { const u = favorites.filter(f=>f.id!==id); setFavorites(u); save("omad_favorites",u); };
+
+  return (
+    <div className="tab-content" style={{ padding:"0 16px" }}>
+      <CalorieRing calories={Math.round(totals.calories)} target={CALORIE_TARGET}/>
+
+      {/* Macros */}
+      <div className="card">
+        <div className="section-label">Macros du jour</div>
+        {[
+          { label:"Protéines", val:Math.round(totals.proteines), color:"#0a84ff" },
+          { label:"Glucides",  val:Math.round(totals.glucides),  color:"#ff9f0a" },
+          { label:"Lipides",   val:Math.round(totals.lipides),   color:"#ff453a" },
+          { label:"Fibres",    val:Math.round(totals.fibres),    color:"#30d158" },
+        ].map(m => (
+          <div className="macro-row" key={m.label}>
+            <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+              <div style={{ width:8, height:8, borderRadius:2, background:m.color }}/>
+              <span style={{ fontSize:14, color:"#8e8e93" }}>{m.label}</span>
+            </div>
+            <span style={{ fontSize:14, fontWeight:600 }}>{m.val}g</span>
+          </div>
+        ))}
+      </div>
+
+      {/* Mode pills */}
+      <div style={{ display:"flex", gap:8, marginBottom:14 }}>
+        <button className={`pill ${mode==="text"?"active":"inactive"}`} onClick={()=>setMode("text")}>Décrire</button>
+        <button className={`pill ${mode==="manual"?"active":"inactive"}`} onClick={()=>setMode("manual")}>Manuel</button>
+        <button className={`pill ${showFavs?"active":"inactive"}`} onClick={()=>setShowFavs(!showFavs)}>⭐ Favoris</button>
+      </div>
+
+      {/* Favoris */}
+      {showFavs && (
+        <div className="card">
+          <div className="section-label">Repas enregistrés</div>
+          {favorites.length===0 && <div style={{ fontSize:13, color:"#48484a", textAlign:"center", padding:"12px 0" }}>Aucun favori</div>}
+          {favorites.map(f => (
+            <div className="meal-row" key={f.id}>
+              <div>
+                <div style={{ fontSize:14, fontWeight:600 }}>{f.name}</div>
+                <div style={{ fontSize:12, color:"#8e8e93", marginTop:2 }}>{f.calories} kcal · P:{f.proteines}g G:{f.glucides}g L:{f.lipides}g</div>
+              </div>
+              <div style={{ display:"flex", gap:6 }}>
+                <button onClick={()=>addMeal(f)} style={{ background:"#30d158", color:"#000", border:"none", borderRadius:8, padding:"6px 12px", fontSize:13, fontWeight:700, cursor:"pointer" }}>+</button>
+                <button onClick={()=>removeFav(f.id)} style={{ background:"#2c2c2e", color:"#ff453a", border:"none", borderRadius:8, padding:"6px 10px", fontSize:13, cursor:"pointer" }}>✕</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Text mode */}
+      {mode==="text" && (
+        <div className="card">
+          <div className="section-label">Décrire ton repas</div>
+          <textarea className="textarea-field" value={textInput} onChange={e=>setTextInput(e.target.value)}
+            placeholder="Ex: 200g pâtes complètes, 150g poulet grillé, salade, huile d'olive..."/>
+          <button className="btn-primary" style={{ marginTop:10 }} onClick={handleAnalyze} disabled={analyzing||!textInput.trim()}>
+            {analyzing ? "Analyse en cours..." : "Analyser avec Claude"}
+          </button>
+          {analyzing && <div className="spinner"/>}
+          {pending && (
+            <div style={{ marginTop:14, padding:14, background:"#2c2c2e", borderRadius:12 }}>
+              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:8 }}>
+                <div>
+                  <div style={{ fontSize:15, fontWeight:700 }}>{pending.resume}</div>
+                  <div style={{ fontSize:13, color:"#30d158", fontWeight:600, marginTop:2 }}>{pending.calories} kcal</div>
+                </div>
+                {pending.score!=null && (
+                  <div style={{ background: pending.score>=7?"#30d15822":pending.score>=5?"#ff9f0a22":"#ff453a22", borderRadius:10, padding:"6px 10px", fontSize:13, fontWeight:700, color: pending.score>=7?"#30d158":pending.score>=5?"#ff9f0a":"#ff453a" }}>
+                    {pending.score}/10
+                  </div>
+                )}
+              </div>
+              <div style={{ fontSize:12, color:"#8e8e93" }}>P:{pending.proteines}g · G:{pending.glucides}g · L:{pending.lipides}g · F:{pending.fibres}g</div>
+              {pending.conseil && <div style={{ marginTop:8, fontSize:12, color:"#ff9f0a", background:"#ff9f0a15", borderRadius:8, padding:"8px 10px" }}>💡 {pending.conseil}</div>}
+              <div style={{ display:"flex", gap:8, marginTop:12 }}>
+                <button onClick={()=>addMeal(pending)} style={{ flex:1, padding:"11px", borderRadius:10, border:"none", background:"#30d158", color:"#000", fontSize:14, fontWeight:700, cursor:"pointer" }}>Ajouter</button>
+                <input value={saveFavName} onChange={e=>setSaveFavName(e.target.value)} placeholder="Nom favori..."
+                  style={{ flex:1, padding:"11px 10px", borderRadius:10, border:"none", background:"#111", color:"#fff", fontSize:13, outline:"none" }}/>
+                <button onClick={saveFav} style={{ padding:"11px 14px", borderRadius:10, border:"none", background:"#2c2c2e", color:"#ff9f0a", fontSize:16, cursor:"pointer" }}>⭐</button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Manual mode */}
+      {mode==="manual" && (
+        <div className="card">
+          <div className="section-label">Saisie manuelle</div>
+          {[
+            {k:"nom",label:"Nom",ph:"Pâtes complètes...",t:"text"},
+            {k:"calories",label:"Calories (kcal)",ph:"600",t:"number"},
+            {k:"proteines",label:"Protéines (g)",ph:"30",t:"number"},
+            {k:"glucides",label:"Glucides (g)",ph:"80",t:"number"},
+            {k:"lipides",label:"Lipides (g)",ph:"10",t:"number"},
+          ].map(f => (
+            <div key={f.k} style={{ marginBottom:10 }}>
+              <div style={{ fontSize:12, color:"#8e8e93", marginBottom:4 }}>{f.label}</div>
+              <input type={f.t} className="input-field" value={manual[f.k]}
+                onChange={e=>setManual(m=>({...m,[f.k]:e.target.value}))} placeholder={f.ph}/>
+            </div>
+          ))}
+          <button className="btn-primary" style={{ marginTop:6 }} onClick={handleManualAdd} disabled={!manual.calories}>Ajouter</button>
+        </div>
+      )}
+
+      {/* Today list */}
+      {todayMeals.length>0 && (
+        <div className="card">
+          <div className="section-label">Repas du jour</div>
+          {todayMeals.map((m,i) => (
+            <div className="meal-row" key={m.id}>
+              <div>
+                <div style={{ fontSize:14, fontWeight:600 }}>{m.resume}</div>
+                <div style={{ fontSize:12, color:"#8e8e93", marginTop:2 }}>{m.calories} kcal · P:{Math.round(m.proteines)}g G:{Math.round(m.glucides)}g L:{Math.round(m.lipides)}g</div>
+              </div>
+              <button onClick={()=>removeMeal(m.id)} style={{ background:"none", border:"none", color:"#ff453a", fontSize:18, cursor:"pointer", padding:"4px 8px" }}>✕</button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div style={{ height:20 }}/>
+    </div>
+  );
+}
+
+// ── SportTab ──────────────────────────────────────────────────────────────────
+function SportTab() {
+  const [program, setProgram] = useState(() => load("omad_program", null));
+  const [sessions, setSessions] = useState(() => load("omad_sessions", {}));
+  const [generating, setGenerating] = useState(false);
+  const [showSetup, setShowSetup] = useState(!load("omad_program", null));
+  const [setup, setSetup] = useState({ goal:"perte de poids et maintien musculaire", level:"intermédiaire", days:"3" });
+  const [activeDay, setActiveDay] = useState(null);
+
+  const today = todayKey();
+
+  const handleGenerate = async () => {
+    setGenerating(true);
+    const r = await generateProgram(setup.goal, setup.level, parseInt(setup.days));
+    setGenerating(false);
+    if (r) { setProgram(r); save("omad_program",r); setShowSetup(false); setActiveDay(0); }
+  };
+
+  const toggleEx = (di, ei) => {
+    const key = `${today}_${di}_${ei}`;
+    const daySession = sessions[today] || {};
+    const updated = { ...daySession, [key]: !daySession[key] };
+    const allSessions = { ...sessions, [today]: updated };
+    setSessions(allSessions); save("omad_sessions", allSessions);
+  };
+
+  const isDone = (di, ei) => !!(sessions[today]?.[`${today}_${di}_${ei}`]);
+
+  if (showSetup) return (
+    <div className="tab-content" style={{ padding:"24px 16px" }}>
+      <div style={{ fontSize:22, fontWeight:700, marginBottom:6 }}>Programme sport</div>
+      <div style={{ fontSize:14, color:"#8e8e93", marginBottom:24 }}>Claude génère un programme sur mesure</div>
+      <div className="card">
+        {[
+          {k:"goal",label:"Objectif",ph:"prise de masse, perte de poids..."},
+          {k:"level",label:"Niveau",ph:"débutant / intermédiaire / avancé"},
+          {k:"days",label:"Jours / semaine",ph:"3",t:"number"},
+        ].map(f => (
+          <div key={f.k} style={{ marginBottom:14 }}>
+            <div style={{ fontSize:12, color:"#8e8e93", marginBottom:5 }}>{f.label}</div>
+            <input type={f.t||"text"} className="input-field" value={setup[f.k]}
+              onChange={e=>setSetup(s=>({...s,[f.k]:e.target.value}))} placeholder={f.ph}/>
+          </div>
+        ))}
+      </div>
+      <button className="btn-primary" onClick={handleGenerate} disabled={generating}>
+        {generating?"Génération en cours...":"Générer mon programme"}
+      </button>
+      {generating && <div className="spinner"/>}
+    </div>
+  );
+
+  const jours = program?.programme || [];
+
+  return (
+    <div className="tab-content" style={{ padding:"16px 16px" }}>
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:18 }}>
+        <div style={{ fontSize:20, fontWeight:700 }}>Mon programme</div>
+        <button className="btn-secondary" onClick={()=>setShowSetup(true)}>Refaire</button>
+      </div>
+
+      <div style={{ display:"flex", gap:8, overflowX:"auto", paddingBottom:8, marginBottom:16 }}>
+        {jours.map((j,i) => (
+          <button key={i} onClick={()=>setActiveDay(activeDay===i?null:i)}
+            className={`pill ${activeDay===i?"active":"inactive"}`} style={{ flexShrink:0 }}>
+            {j.jour}
+          </button>
+        ))}
+      </div>
+
+      {activeDay!==null && jours[activeDay] && (
+        <div className="card">
+          <div style={{ fontSize:16, fontWeight:700, marginBottom:3 }}>{jours[activeDay].jour}</div>
+          <div style={{ fontSize:13, color:"#30d158", marginBottom:14 }}>{jours[activeDay].focus}</div>
+          {(jours[activeDay].exercices||[]).map((ex,ei) => {
+            const done = isDone(activeDay,ei);
+            return (
+              <div className="ex-row" key={ei} onClick={()=>toggleEx(activeDay,ei)} style={{ opacity:done?0.45:1 }}>
+                <div className={`ex-check ${done?"done":""}`}>
+                  {done && <span style={{ color:"#000", fontSize:13, fontWeight:700 }}>✓</span>}
+                </div>
+                <div style={{ flex:1 }}>
+                  <div style={{ fontSize:15, fontWeight:600, textDecoration:done?"line-through":"none", color:done?"#8e8e93":"#fff" }}>{ex.nom}</div>
+                  <div style={{ fontSize:12, color:"#8e8e93", marginTop:3 }}>{ex.series} séries · {ex.reps} reps · repos {ex.repos}</div>
+                  {ex.note && <div style={{ fontSize:11, color:"#ff9f0a", marginTop:4, fontStyle:"italic" }}>{ex.note}</div>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {activeDay===null && (
+        <div style={{ textAlign:"center", color:"#48484a", fontSize:14, padding:"50px 0" }}>
+          Sélectionne un jour
+        </div>
+      )}
+      <div style={{ height:20 }}/>
+    </div>
+  );
+}
+
+// ── IATab ─────────────────────────────────────────────────────────────────────
+function IATab() {
+  const [messages, setMessages] = useState(() => load("omad_chat", []));
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const bottomRef = useRef(null);
+
+  const meals = load("omad_meals", {});
+  const today = todayKey();
+  const todayMeals = meals[today] || [];
+  const totals = todayMeals.reduce((a,m) => ({ calories:a.calories+(m.calories||0), proteines:a.proteines+(m.proteines||0) }), {calories:0,proteines:0});
+
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior:"smooth" }); }, [messages, loading]);
+
+  const send = async () => {
+    if (!input.trim() || loading) return;
+    const userMsg = { role:"user", content:input };
+    const updated = [...messages, userMsg];
+    setMessages(updated); setInput(""); setLoading(true);
+    const sys = `Tu es assistant nutrition et sport dans une app OMAD. Cible: ${CALORIE_TARGET} kcal/jour.
+Aujourd'hui: ${Math.round(totals.calories)} kcal consommées, ${Math.round(totals.proteines)}g protéines.
+Repas: ${todayMeals.map(m=>m.resume).join(", ")||"aucun"}.
+Sois concis, direct, bienveillant. Réponds en français.`;
+    const text = await callClaude(updated.map(m=>({role:m.role,content:m.content})), sys);
+    const final = [...updated, { role:"assistant", content:text }];
+    setMessages(final); save("omad_chat", final.slice(-20)); setLoading(false);
+  };
+
+  const SUGGESTIONS = ["Analyse mon repas du jour", "Que manger ce soir ?", "Optimiser mes macros", "Bilan nutritionnel"];
+
+  return (
+    <div style={{ display:"flex", flexDirection:"column", height:"calc(100dvh - 88px)" }}>
+      <div style={{ padding:"16px 16px 8px", borderBottom:"1px solid #1c1c1e" }}>
+        <div style={{ fontSize:20, fontWeight:700 }}>Assistant</div>
+        <div style={{ fontSize:12, color:"#8e8e93", marginTop:2 }}>
+          {Math.round(totals.calories)} kcal · {CALORIE_TARGET-Math.round(totals.calories)>0?`${CALORIE_TARGET-Math.round(totals.calories)} restantes`:"objectif atteint"}
+        </div>
+      </div>
+
+      <div style={{ flex:1, overflowY:"auto", padding:"12px 16px" }}>
+        {messages.length===0 && (
+          <div style={{ textAlign:"center", paddingTop:40 }}>
+            <div style={{ fontSize:48, marginBottom:12 }}>🥗</div>
+            <div style={{ fontSize:14, color:"#8e8e93", marginBottom:20 }}>Pose une question sur ton alimentation ou ton programme sport</div>
+            <div style={{ display:"flex", flexWrap:"wrap", gap:8, justifyContent:"center" }}>
+              {SUGGESTIONS.map(s => <button key={s} className="suggest-btn" onClick={()=>setInput(s)}>{s}</button>)}
+            </div>
+          </div>
+        )}
+
+        {messages.map((m,i) => (
+          <div key={i} style={{ display:"flex", justifyContent:m.role==="user"?"flex-end":"flex-start", marginBottom:10 }}>
+            <div className={m.role==="user"?"chat-bubble-user":"chat-bubble-ai"}>{m.content}</div>
+          </div>
+        ))}
+
+        {loading && (
+          <div style={{ display:"flex", justifyContent:"flex-start", marginBottom:10 }}>
+            <div className="chat-bubble-ai" style={{ padding:"14px 18px" }}>
+              <span className="bounce-dot"/><span className="bounce-dot"/><span className="bounce-dot"/>
+            </div>
+          </div>
+        )}
+        <div ref={bottomRef}/>
+      </div>
+
+      <div style={{ padding:"10px 16px", borderTop:"1px solid #1c1c1e", paddingBottom:`calc(10px + env(safe-area-inset-bottom, 0px))` }}>
+        <div style={{ display:"flex", gap:10, alignItems:"flex-end" }}>
+          <textarea value={input} onChange={e=>setInput(e.target.value)}
+            onKeyDown={e=>{ if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send();} }}
+            placeholder="Pose ta question..." rows={1}
+            style={{ flex:1, background:"#1c1c1e", border:"1px solid #2c2c2e", borderRadius:14, color:"#fff", fontSize:14, padding:"11px 14px", outline:"none", resize:"none", fontFamily:"inherit", maxHeight:100 }}/>
+          <button onClick={send} disabled={loading||!input.trim()}
+            style={{ width:42, height:42, borderRadius:12, border:"none", flexShrink:0, background:loading||!input.trim()?"#2c2c2e":"#30d158", color:loading||!input.trim()?"#48484a":"#000", fontSize:18, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>↑</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── App ───────────────────────────────────────────────────────────────────────
+const TABS = [
+  { label:"Repas", icon:"🥗" },
+  { label:"Sport",  icon:"💪" },
+  { label:"IA",     icon:"✦"  },
+];
+
+function App() {
+  const [tab, setTab] = useState(0);
+
+  return (
+    <div style={{ background:"#000", height:"100dvh", color:"#fff", maxWidth:430, margin:"0 auto", position:"relative", overflow:"hidden" }}>
+      {/* Header */}
+      <div style={{ padding:"calc(env(safe-area-inset-top, 0px) + 16px) 20px 0", background:"#000" }}>
+        <div style={{ fontSize:26, fontWeight:800, letterSpacing:-0.5 }}>{TABS[tab].icon} {TABS[tab].label}</div>
+        <div style={{ fontSize:12, color:"#8e8e93", marginTop:2 }}>
+          {new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})}
+        </div>
+      </div>
+
+      {/* Content */}
+      <div style={{ marginTop:14 }}>
+        {tab===0 && <RepasTab/>}
+        {tab===1 && <SportTab/>}
+        {tab===2 && <IATab/>}
+      </div>
+
+      {/* Tab bar */}
+      <div className="tab-bar">
+        {TABS.map((t,i) => (
+          <button key={i} className="tab-btn" onClick={()=>setTab(i)}>
+            <span className={`tab-icon ${tab===i?"active":""}`}>{t.icon}</span>
+            <span className="tab-label" style={{ color:tab===i?"#30d158":"#48484a" }}>{t.label}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+
+</body>
+</html>
